@@ -1,0 +1,6 @@
+{
+  "name": "Auralis TV",
+  "description": "Futuristic MP3 and WAV music player designed for Google TV with D-pad navigation, real-time audio visualizers, waveform scrubbing, and a 5-band equalizer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
