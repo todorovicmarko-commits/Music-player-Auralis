@@ -160,8 +160,15 @@ export function NowPlayingView({
 
         {/* Center reactive canvas + artwork */}
         <div className="relative my-2 flex min-h-0 flex-1 items-center justify-center">
-          <div className="relative w-full h-full max-w-[780px] min-h-[220px] max-h-[430px] flex items-center justify-center">
-            <AudioVisualizer analyser={analyser} isPlaying={isPlaying} mode={visualizer}>
+          <div className="relative w-full h-full max-w-[780px] min-h-[240px] max-h-[430px] flex items-center justify-center">
+            <AudioVisualizer
+              analyser={analyser}
+              isPlaying={isPlaying}
+              mode={visualizer}
+              waveform={currentTrack.waveform}
+              currentTime={currentTime}
+              duration={duration || currentTrack.duration}
+            >
               {visualizer === 'radial' && (
                 <div className="relative aspect-square w-[42%] max-w-[235px] min-w-[138px] overflow-hidden rounded-full border border-white/14 shadow-[0_24px_70px_rgba(0,0,0,0.75)]">
                   <Artwork

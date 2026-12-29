@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import {
   AppView,
-  EQ_FREQUENCIES,
   EQ_PRESETS,
   Playlist,
   RepeatMode,
@@ -25,6 +24,7 @@ import {
   formatDuration,
 } from './types/audio';
 import { parseAudioFile } from './audio/metadata';
+import { WebAudioEngine } from './audio/webAudioEngine';
 import { DEMO_TRACKS, createDemoTrackRecord } from './audio/synthSamples';
 import {
   deleteUserTrack,
@@ -92,15 +92,13 @@ export default function App() {
 
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const filtersRef = useRef<BiquadFilterNode[]>([]);
-  const gainNodeRef = useRef<GainNode | null>(null);
-  const objectUrlsRef = useRef<Map<string, string>>(new Map());
+  const engineRef = useRef<WebAudioEngine | null>(null);
+  const blobsRef = useRef<Map<string, Blob>>(new Map());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
   const dragDepthRef = useRef(0);
   const toastTimerRef = useRef<number | null>(null);
+  const handleNextRef = useRef<(fromEnded?: boolean) => void>(() => {});
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -108,61 +106,33 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
 
-  // Build Web Audio graph lazily on first playback gesture
-  const ensureAudioGraph = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
+  // Create pure Web Audio engine once
+  useEffect(() => {
+    const engine = new WebAudioEngine({
+      onTimeUpdate: (t) => setCurrentTime(t),
+      onDurationChange: (d) => {
+        if (Number.isFinite(d) && d > 0) setDuration(d);
+      },
+      onPlayStateChange: (playing) => setIsPlaying(playing),
+      onEnded: () => handleNextRef.current(true),
+      onAnalyserReady: (node) => setAnalyser(node),
+    });
+    engine.setEqGains(initialPrefs.eqGains);
+    engine.setVolume(initialPrefs.volume, initialPrefs.muted);
+    engine.setPlaybackRate(initialPrefs.playbackRate);
+    engineRef.current = engine;
 
-    if (!audioCtxRef.current) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-
-      const ctx = new AudioCtx();
-      const source = ctx.createMediaElementSource(audio);
-
-      const filters = EQ_FREQUENCIES.map((band, idx) => {
-        const filter = ctx.createBiquadFilter();
-        filter.type =
-          idx === 0 ? 'lowshelf' : idx === EQ_FREQUENCIES.length - 1 ? 'highshelf' : 'peaking';
-        filter.frequency.value = band.frequency;
-        filter.Q.value = 1.1;
-        filter.gain.value = eqGains[idx];
-        return filter;
-      });
-
-      const analyserNode = ctx.createAnalyser();
-      analyserNode.fftSize = 512;
-      analyserNode.smoothingTimeConstant = 0.82;
-
-      const gainNode = ctx.createGain();
-      gainNode.gain.value = muted ? 0 : volume;
-
-      let node: AudioNode = source;
-      for (const f of filters) {
-        node.connect(f);
-        node = f;
-      }
-      node.connect(analyserNode);
-      analyserNode.connect(gainNode);
-      gainNode.connect(ctx.destination);
-
-      audioCtxRef.current = ctx;
-      filtersRef.current = filters;
-      gainNodeRef.current = gainNode;
-      setAnalyser(analyserNode);
-    }
-
-    if (audioCtxRef.current && audioCtxRef.current.state === 'suspended') {
-      void audioCtxRef.current.resume();
-    }
-  }, [eqGains, muted, volume]);
+    return () => {
+      engine.destroy();
+      engineRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Hydrate demo WAV tracks + persisted IndexedDB user tracks on mount
   useEffect(() => {
     let cancelled = false;
-    const urlMap = objectUrlsRef.current;
+    const blobMap = blobsRef.current;
 
     (async () => {
       const savedFavs = loadFavoriteIds();
@@ -172,8 +142,7 @@ export default function App() {
 
       const allTracks: Track[] = [];
       for (const entry of [...userEntries, ...demoEntries]) {
-        const objUrl = URL.createObjectURL(entry.blob);
-        urlMap.set(entry.track.id, objUrl);
+        blobMap.set(entry.track.id, entry.blob);
         allTracks.push({
           ...entry.track,
           isFavorite: savedFavs ? savedFavs.has(entry.track.id) : entry.track.isFavorite,
@@ -190,14 +159,7 @@ export default function App() {
 
     return () => {
       cancelled = true;
-      for (const u of urlMap.values()) {
-        URL.revokeObjectURL(u);
-      }
-      urlMap.clear();
-      if (audioCtxRef.current) {
-        void audioCtxRef.current.close();
-        audioCtxRef.current = null;
-      }
+      blobMap.clear();
     };
   }, []);
 
@@ -220,30 +182,19 @@ export default function App() {
     savePlaylists(playlists);
   }, [playlists]);
 
-  // Apply volume & mute
+  // Sync volume & mute into WebAudioEngine
   useEffect(() => {
-    if (gainNodeRef.current) {
-      gainNodeRef.current.gain.value = muted ? 0 : volume;
-    } else if (audioRef.current) {
-      audioRef.current.volume = muted ? 0 : volume;
-    }
-    if (audioRef.current) {
-      audioRef.current.muted = muted;
-    }
+    engineRef.current?.setVolume(volume, muted);
   }, [volume, muted]);
 
-  // Apply playback rate
+  // Sync playback rate into WebAudioEngine
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.playbackRate = playbackRate;
-    }
+    engineRef.current?.setPlaybackRate(playbackRate);
   }, [playbackRate]);
 
-  // Apply EQ gains
+  // Sync 5-band EQ gains into WebAudioEngine
   useEffect(() => {
-    filtersRef.current.forEach((f, idx) => {
-      f.gain.value = eqGains[idx];
-    });
+    engineRef.current?.setEqGains(eqGains);
   }, [eqGains]);
 
   // Sleep timer countdown
@@ -257,7 +208,7 @@ export default function App() {
       if (remainingMs <= 0) {
         setSleepEndAt(null);
         setSleepMinutesLeft(null);
-        audioRef.current?.pause();
+        engineRef.current?.pause();
         setIsPlaying(false);
         showToast('Sleep timer ended — playback paused');
       } else {
@@ -276,90 +227,56 @@ export default function App() {
     [queueIds, trackMap]
   );
 
-  // Sync audio element source when active track changes
-  const prevTrackIdRef = useRef<string | null>(null);
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio || !currentTrackId) return;
-    if (prevTrackIdRef.current === currentTrackId) return;
-    prevTrackIdRef.current = currentTrackId;
-
-    const url = objectUrlsRef.current.get(currentTrackId);
-    if (!url) return;
-
-    const wasPlaying = isPlaying;
-    audio.src = url;
-    audio.playbackRate = playbackRate;
-    setCurrentTime(0);
-    const t = trackMap.get(currentTrackId);
-    setDuration(t?.duration ?? 0);
-
-    if (wasPlaying) {
-      ensureAudioGraph();
-      void audio.play().catch(() => setIsPlaying(false));
-    }
-  }, [currentTrackId, isPlaying, playbackRate, trackMap, ensureAudioGraph]);
-
   const playTrackById = useCallback(
     (id: string, customQueueIds?: string[]) => {
       if (customQueueIds) setQueueIds(customQueueIds);
-      const url = objectUrlsRef.current.get(id);
-      const audio = audioRef.current;
-      if (!url || !audio) return;
+      const blob = blobsRef.current.get(id);
+      const engine = engineRef.current;
+      if (!blob || !engine) return;
 
-      ensureAudioGraph();
       if (currentTrackId === id) {
-        if (audio.paused) {
-          void audio.play().then(() => setIsPlaying(true)).catch(() => {});
+        if (isPlaying) {
+          engine.pause();
         } else {
-          audio.pause();
-          setIsPlaying(false);
+          void engine.resume(id, blob);
         }
         return;
       }
 
-      prevTrackIdRef.current = id;
       setCurrentTrackId(id);
-      audio.src = url;
-      audio.currentTime = 0;
-      audio.playbackRate = playbackRate;
       setCurrentTime(0);
       setDuration(trackMap.get(id)?.duration ?? 0);
-      void audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+      void engine.playTrack(id, blob, 0);
     },
-    [currentTrackId, playbackRate, trackMap, ensureAudioGraph]
+    [currentTrackId, isPlaying, trackMap]
   );
 
   const togglePlay = useCallback(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
+    const engine = engineRef.current;
+    if (!engine) return;
     if (!currentTrackId && tracks.length > 0) {
       playTrackById(tracks[0].id);
       return;
     }
     if (!currentTrackId) return;
+    const blob = blobsRef.current.get(currentTrackId);
+    if (!blob) return;
 
-    ensureAudioGraph();
-    if (!audio.src) {
-      const url = objectUrlsRef.current.get(currentTrackId);
-      if (url) audio.src = url;
-    }
-
-    if (audio.paused) {
-      void audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    if (isPlaying) {
+      engine.pause();
     } else {
-      audio.pause();
-      setIsPlaying(false);
+      void engine.resume(currentTrackId, blob);
     }
-  }, [currentTrackId, tracks, playTrackById, ensureAudioGraph]);
+  }, [currentTrackId, tracks, isPlaying, playTrackById]);
 
   const handleNext = useCallback(
     (fromEnded = false) => {
       if (queue.length === 0) return;
-      const audio = audioRef.current;
-      if (fromEnded && repeat === 'one' && audio) {
-        audio.currentTime = 0;
-        void audio.play().then(() => setIsPlaying(true)).catch(() => {});
+      if (fromEnded && repeat === 'one' && currentTrackId) {
+        const blob = blobsRef.current.get(currentTrackId);
+        if (blob && engineRef.current) {
+          void engineRef.current.playTrack(currentTrackId, blob, 0);
+        }
         return;
       }
       const idx = queue.findIndex((t) => t.id === currentTrackId);
@@ -380,11 +297,14 @@ export default function App() {
     [queue, currentTrackId, repeat, shuffle, playTrackById]
   );
 
+  useEffect(() => {
+    handleNextRef.current = handleNext;
+  }, [handleNext]);
+
   const handlePrev = useCallback(() => {
-    const audio = audioRef.current;
-    if (audio && audio.currentTime > 3) {
-      audio.currentTime = 0;
-      setCurrentTime(0);
+    const engine = engineRef.current;
+    if (engine && engine.getCurrentTime() > 3) {
+      engine.seek(0);
       return;
     }
     if (queue.length === 0) return;
@@ -394,11 +314,7 @@ export default function App() {
   }, [queue, currentTrackId, playTrackById]);
 
   const handleSeek = useCallback((timeSec: number) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    const clamped = Math.max(0, Math.min(audio.duration || timeSec, timeSec));
-    audio.currentTime = clamped;
-    setCurrentTime(clamped);
+    engineRef.current?.seek(timeSec);
   }, []);
 
   const handleToggleFavorite = useCallback((id: string) => {
@@ -420,7 +336,7 @@ export default function App() {
         if (remaining.length > 0) {
           playTrackById(remaining[0].id, remaining.map((t) => t.id));
         } else {
-          audioRef.current?.pause();
+          engineRef.current?.pause();
           setIsPlaying(false);
           setCurrentTrackId(null);
           setCurrentTime(0);
@@ -428,11 +344,8 @@ export default function App() {
         }
       }
 
-      const url = objectUrlsRef.current.get(id);
-      if (url) {
-        URL.revokeObjectURL(url);
-        objectUrlsRef.current.delete(id);
-      }
+      blobsRef.current.delete(id);
+      engineRef.current?.removeCachedTrack(id);
 
       setTracks((prev) => prev.filter((t) => t.id !== id));
       setQueueIds((prev) => prev.filter((qid) => qid !== id));
@@ -485,8 +398,7 @@ export default function App() {
             isDemo: false,
             isFavorite: false,
           };
-          const url = URL.createObjectURL(file);
-          objectUrlsRef.current.set(id, url);
+          blobsRef.current.set(id, file);
           await saveUserTrack(track, file);
           added.push(track);
         }
@@ -723,20 +635,6 @@ export default function App() {
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06080E]/85 via-[#06080E]/75 to-[#06080E]/96"
-      />
-
-      {/* Hidden native audio element wired into Web Audio API */}
-      <audio
-        ref={audioRef}
-        crossOrigin="anonymous"
-        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => {
-          const d = e.currentTarget.duration;
-          if (Number.isFinite(d) && d > 0) setDuration(d);
-        }}
-        onEnded={() => handleNext(true)}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
       />
 
       {/* Hidden file / folder pickers for MP3 and WAV */}

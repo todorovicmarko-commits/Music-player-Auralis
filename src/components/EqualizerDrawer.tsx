@@ -147,8 +147,16 @@ export function EqualizerDrawer({
             {EQ_FREQUENCIES.map((band, idx) => {
               const g = gains[idx];
               return (
-                <div key={band.frequency} className="grid grid-cols-[64px_1fr_56px] items-center gap-3">
+                <div key={band.frequency} className="grid grid-cols-[54px_30px_1fr_30px_54px] items-center gap-2">
                   <span className="font-mono text-xs text-slate-400 tabular-nums">{band.label}</span>
+                  <button
+                    type="button"
+                    aria-label={`Decrease ${band.label}`}
+                    onClick={() => onChangeBand(idx, Math.max(-12, Math.round((g - 1) * 2) / 2))}
+                    className="flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] font-mono text-sm text-slate-200 hover:border-cyan-400/50 hover:text-cyan-200 cursor-pointer"
+                  >
+                    −
+                  </button>
                   <input
                     type="range"
                     min={-12}
@@ -159,6 +167,14 @@ export function EqualizerDrawer({
                     onChange={(e) => onChangeBand(idx, parseFloat(e.target.value))}
                     className="auralis-slider w-full"
                   />
+                  <button
+                    type="button"
+                    aria-label={`Increase ${band.label}`}
+                    onClick={() => onChangeBand(idx, Math.min(12, Math.round((g + 1) * 2) / 2))}
+                    className="flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-white/[0.04] font-mono text-sm text-slate-200 hover:border-cyan-400/50 hover:text-cyan-200 cursor-pointer"
+                  >
+                    +
+                  </button>
                   <span className="text-right font-mono text-xs text-slate-200 tabular-nums">
                     {g > 0 ? `+${g.toFixed(1)}` : g.toFixed(1)} dB
                   </span>

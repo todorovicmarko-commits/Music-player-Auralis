@@ -80,8 +80,15 @@ export function CinemaMode({
       </div>
 
       {/* Full-stage visualizer */}
-      <div className="relative z-10 flex-1 min-h-0 px-8">
-        <AudioVisualizer analyser={analyser} isPlaying={isPlaying} mode={visualizer}>
+      <div className="relative z-10 flex-1 min-h-[260px] px-8">
+        <AudioVisualizer
+          analyser={analyser}
+          isPlaying={isPlaying}
+          mode={visualizer}
+          waveform={track.waveform}
+          currentTime={currentTime}
+          duration={duration || track.duration}
+        >
           {visualizer === 'radial' && (
             <div className="aspect-square w-[260px] sm:w-[300px] overflow-hidden rounded-full border border-white/16 shadow-[0_30px_100px_rgba(0,0,0,0.9)]">
               <Artwork
