@@ -110,11 +110,11 @@ export function NowPlayingView({
   }
 
   return (
-    <div className="grid h-full grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_390px] overflow-hidden">
+    <div className="grid h-full grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] overflow-hidden">
       {/* Main hero audio stage */}
-      <section className="flex h-full min-h-0 flex-col justify-between px-6 py-5 lg:px-12 lg:py-7">
+      <section className="flex h-full min-h-0 flex-col justify-between overflow-y-auto tv-scroll px-5 py-3 sm:px-8 sm:py-4 lg:px-12 lg:py-6">
         {/* Top stage controls: visualizer mode selector + cinema & EQ triggers */}
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div
             role="tablist"
             aria-label="Visualizer mode"
@@ -129,7 +129,7 @@ export function NowPlayingView({
                   role="tab"
                   aria-selected={active}
                   onClick={() => onSelectVisualizer(opt.id)}
-                  className={`h-10 rounded-md px-4 text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`h-9 sm:h-10 rounded-md px-3.5 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
                       ? 'bg-cyan-400 text-[#06080E]'
                       : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
@@ -141,31 +141,31 @@ export function NowPlayingView({
             })}
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onOpenEq}
               aria-label="Open equalizer"
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/14 bg-white/[0.05] px-4 text-sm font-medium text-slate-100 transition-colors hover:border-cyan-400/50 hover:bg-white/[0.1] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex h-10 sm:h-11 items-center gap-2 rounded-lg border border-white/14 bg-white/[0.05] px-3.5 sm:px-4 text-xs sm:text-sm font-medium text-slate-100 transition-colors hover:border-cyan-400/50 hover:bg-white/[0.1] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <SlidersHorizontal size={16} className="text-cyan-300" />
+              <SlidersHorizontal size={15} className="text-cyan-300" />
               {eqLabel ? `EQ · ${eqLabel}` : 'Equalizer'}
             </button>
             <button
               type="button"
               onClick={onEnterCinema}
               aria-label="Open cinema fullscreen mode"
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/14 bg-white/[0.05] px-4 text-sm font-medium text-slate-100 transition-colors hover:border-cyan-400/50 hover:bg-white/[0.1] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex h-10 sm:h-11 items-center gap-2 rounded-lg border border-white/14 bg-white/[0.05] px-3.5 sm:px-4 text-xs sm:text-sm font-medium text-slate-100 transition-colors hover:border-cyan-400/50 hover:bg-white/[0.1] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Maximize2 size={16} />
+              <Maximize2 size={15} />
               Cinema
             </button>
           </div>
         </div>
 
         {/* Center reactive canvas + artwork */}
-        <div className="relative my-2 flex min-h-0 flex-1 items-center justify-center">
-          <div className="relative w-full h-full max-w-[780px] min-h-[240px] max-h-[430px] flex items-center justify-center">
+        <div className="relative my-1.5 sm:my-2 flex min-h-[140px] flex-1 items-center justify-center">
+          <div className="relative w-full h-full max-w-[780px] max-h-[420px] flex items-center justify-center">
             <AudioVisualizer
               analyser={analyser}
               isPlaying={isPlaying}
@@ -175,7 +175,7 @@ export function NowPlayingView({
               duration={duration || currentTrack.duration}
             >
               {visualizer === 'radial' && (
-                <div className="relative aspect-square w-[42%] max-w-[235px] min-w-[138px] overflow-hidden rounded-full border border-white/14 shadow-[0_24px_70px_rgba(0,0,0,0.75)]">
+                <div className="relative aspect-square h-[58%] max-h-[230px] min-h-[92px] overflow-hidden rounded-full border border-white/14 shadow-[0_24px_70px_rgba(0,0,0,0.75)]">
                   <Artwork
                     src={currentTrack.coverUrl}
                     alt={`${currentTrack.title} album art`}
@@ -183,7 +183,7 @@ export function NowPlayingView({
                     className={`h-full w-full transition-transform duration-700 ${
                       isPlaying ? 'scale-[1.03]' : 'scale-100'
                     }`}
-                    iconSize={44}
+                    iconSize={40}
                   />
                   {/* Subtle vinyl center spindle ring */}
                   <div
@@ -197,23 +197,23 @@ export function NowPlayingView({
         </div>
 
         {/* Track identity + waveform scrubber + transport controls */}
-        <div className="w-full max-w-[820px] mx-auto">
-          <div className="flex items-end justify-between gap-6">
-            <div className="min-w-0 flex items-center gap-4">
+        <div className="w-full max-w-[820px] mx-auto shrink-0">
+          <div className="flex items-end justify-between gap-4">
+            <div className="min-w-0 flex items-center gap-3.5">
               {visualizer !== 'radial' && (
                 <Artwork
                   src={currentTrack.coverUrl}
                   alt={`${currentTrack.title} album art`}
                   format={currentTrack.format}
-                  className="hidden sm:block h-16 w-16 shrink-0 rounded-lg border border-white/12 shadow-lg"
-                  iconSize={22}
+                  className="hidden sm:block h-14 w-14 shrink-0 rounded-lg border border-white/12 shadow-lg"
+                  iconSize={20}
                 />
               )}
               <div className="min-w-0">
-                <h1 className="font-display truncate text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+                <h1 className="font-display truncate text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-white">
                   {currentTrack.title}
                 </h1>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-sm text-slate-300">
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs sm:text-sm text-slate-300">
                   <span className="truncate font-medium">{currentTrack.artist}</span>
                   <span aria-hidden="true" className="text-slate-600">·</span>
                   <span className="truncate text-slate-400">{currentTrack.album}</span>
@@ -226,7 +226,7 @@ export function NowPlayingView({
                     </>
                   )}
                 </div>
-                <div className="mt-1 font-mono text-xs text-cyan-300/85 tabular-nums tracking-wide">
+                <div className="mt-0.5 font-mono text-[11px] sm:text-xs text-cyan-300/85 tabular-nums tracking-wide">
                   {formatTrackSpecs(currentTrack)}
                 </div>
               </div>
@@ -235,28 +235,29 @@ export function NowPlayingView({
             <button
               onClick={() => onToggleFavorite(currentTrack.id)}
               aria-label={currentTrack.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-              className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer ${
                 currentTrack.isFavorite
                   ? 'border-cyan-400/50 bg-cyan-400/12 text-cyan-300'
                   : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white'
               }`}
             >
-              <Heart size={20} className={currentTrack.isFavorite ? 'fill-cyan-300' : ''} />
+              <Heart size={18} className={currentTrack.isFavorite ? 'fill-cyan-300' : ''} />
             </button>
           </div>
 
           {/* Interactive waveform progress bar */}
-          <div className="mt-5">
+          <div className="mt-3 sm:mt-4">
             <WaveformScrubber
               waveform={currentTrack.waveform}
               currentTime={currentTime}
               duration={duration || currentTrack.duration}
               onSeek={onSeek}
+              compact
             />
           </div>
 
           {/* Transport deck + volume control */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="mt-2.5 sm:mt-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 sm:gap-3">
               <button
                 onClick={onToggleShuffle}
@@ -339,7 +340,7 @@ export function NowPlayingView({
       </section>
 
       {/* Right Up Next Queue Rail */}
-      <aside className="hidden lg:flex h-full min-h-0 flex-col border-l border-white/8 bg-[#090D15]/70 backdrop-blur-md">
+      <aside className="hidden xl:flex h-full min-h-0 flex-col border-l border-white/8 bg-[#090D15]/70 backdrop-blur-md">
         <div className="flex items-baseline justify-between px-6 pt-6 pb-4 border-b border-white/6">
           <h2 className="font-display text-lg font-semibold text-white">Up Next</h2>
           <span className="font-mono text-xs text-slate-400 tabular-nums">

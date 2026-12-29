@@ -696,7 +696,7 @@ export default function App() {
       />
 
       {/* Clean 3-zone Top Bar */}
-      <header className="relative z-20 flex h-17 shrink-0 items-center justify-between gap-8 border-b border-white/8 bg-[#06080E]/70 px-6 lg:px-10 backdrop-blur-md">
+      <header className="relative z-20 flex h-14 lg:h-17 shrink-0 items-center justify-between gap-4 lg:gap-8 border-b border-white/8 bg-[#06080E]/70 px-5 lg:px-10 backdrop-blur-md">
         <button
           onClick={() => setView('playing')}
           className="font-display text-lg font-semibold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer"
