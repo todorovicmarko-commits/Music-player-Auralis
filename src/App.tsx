@@ -25,6 +25,7 @@ import {
 } from './types/audio';
 import { parseAudioFile } from './audio/metadata';
 import { WebAudioEngine } from './audio/webAudioEngine';
+import { moveTvFocus } from './utils/tvNavigation';
 import { DEMO_TRACKS, createDemoTrackRecord } from './audio/synthSamples';
 import {
   deleteUserTrack,
@@ -529,19 +530,51 @@ export default function App() {
     }
   }, [currentTrack, togglePlay, handlePrev, handleNext, handleSeek]);
 
-  // Global keyboard & Google TV remote bindings
+  // Global keyboard & Google TV D-pad remote bindings
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const isTextInput =
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        (tag === 'INPUT' && (target as HTMLInputElement).type !== 'range');
 
-      if (e.key === 'Escape') {
-        if (cinemaOpen) setCinemaOpen(false);
-        else if (eqOpen) setEqOpen(false);
+      if (e.key === 'Escape' || e.key === 'Back' || e.key === 'BrowserBack') {
+        if (cinemaOpen) {
+          e.preventDefault();
+          setCinemaOpen(false);
+        } else if (eqOpen) {
+          e.preventDefault();
+          setEqOpen(false);
+        }
         return;
       }
 
-      if (e.code === 'Space' && tag !== 'BUTTON') {
+      if (isTextInput) return;
+
+      // D-pad spatial navigation for Google TV remote controls
+      const isRange = tag === 'INPUT' && (target as HTMLInputElement).type === 'range';
+      if (
+        e.key === 'ArrowUp' ||
+        e.key === 'ArrowDown' ||
+        (!isRange && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight'))
+      ) {
+        const dir =
+          e.key === 'ArrowUp'
+            ? 'up'
+            : e.key === 'ArrowDown'
+              ? 'down'
+              : e.key === 'ArrowLeft'
+                ? 'left'
+                : 'right';
+        if (moveTvFocus(dir)) {
+          e.preventDefault();
+        }
+        return;
+      }
+
+      if (e.code === 'Space' && tag !== 'BUTTON' && tag !== 'INPUT') {
         e.preventDefault();
         togglePlay();
       } else if (e.key === 'ArrowRight' && e.shiftKey) {
@@ -746,6 +779,13 @@ export default function App() {
             onOpenEq={() => setEqOpen(true)}
             onEnterCinema={() => setCinemaOpen(true)}
             onTriggerImport={() => fileInputRef.current?.click()}
+            eqLabel={
+              eqPresetId === 'custom'
+                ? 'Custom'
+                : eqPresetId !== 'flat'
+                  ? EQ_PRESETS.find((p) => p.id === eqPresetId)?.name
+                  : undefined
+            }
           />
         )}
 

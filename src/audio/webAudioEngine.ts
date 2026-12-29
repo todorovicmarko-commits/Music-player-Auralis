@@ -101,8 +101,8 @@ export class WebAudioEngine {
       this.callbacks.onAnalyserReady(analyser);
     }
 
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+    if (this.ctx.state !== 'running') {
+      void this.ctx.resume().catch(() => {});
     }
     return this.ctx;
   }
@@ -118,10 +118,11 @@ export class WebAudioEngine {
     this.filters.forEach((f, idx) => {
       try {
         f.gain.cancelScheduledValues(now);
-        f.gain.setTargetAtTime(gains[idx], now, 0.015);
+        f.gain.setValueAtTime(gains[idx], now);
       } catch {
-        f.gain.value = gains[idx];
+        // fallback below
       }
+      f.gain.value = gains[idx];
     });
   }
 
@@ -133,10 +134,11 @@ export class WebAudioEngine {
       const now = this.ctx.currentTime;
       try {
         this.gainNode.gain.cancelScheduledValues(now);
-        this.gainNode.gain.setTargetAtTime(target, now, 0.015);
+        this.gainNode.gain.setValueAtTime(target, now);
       } catch {
-        this.gainNode.gain.value = target;
+        // fallback below
       }
+      this.gainNode.gain.value = target;
     }
     if (this.fallbackAudio) {
       this.fallbackAudio.volume = target;

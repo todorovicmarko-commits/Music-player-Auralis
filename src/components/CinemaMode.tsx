@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Play, Pause, SkipBack, SkipForward, Minimize2 } from 'lucide-react';
 import { Track, VisualizerMode, formatTrackSpecs } from '../types/audio';
 import { AudioVisualizer } from './AudioVisualizer';
@@ -35,10 +36,22 @@ export function CinemaMode({
   onSeek,
   onClose,
 }: CinemaModeProps) {
+  const exitBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      const id = window.setTimeout(() => exitBtnRef.current?.focus(), 20);
+      return () => window.clearTimeout(id);
+    }
+  }, [open]);
+
   if (!open || !track) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-between bg-[#05070C] overflow-hidden">
+    <div
+      data-tv-scope="true"
+      className="fixed inset-0 z-50 flex flex-col justify-between bg-[#05070C] overflow-hidden"
+    >
       {/* Subtle acoustic studio backdrop */}
       <img
         src="/src/assets/images/cinema_backdrop_1798559939175.jpg"
@@ -71,6 +84,7 @@ export function CinemaMode({
         </div>
 
         <button
+          ref={exitBtnRef}
           onClick={onClose}
           className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/12 bg-black/45 px-4 text-xs font-medium text-slate-200 backdrop-blur-md transition-colors hover:bg-white/12 cursor-pointer"
         >

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { X, RotateCcw, Clock } from 'lucide-react';
 import { EQ_FREQUENCIES, EQ_PRESETS } from '../types/audio';
 
@@ -36,6 +37,15 @@ export function EqualizerDrawer({
   sleepMinutesLeft,
   onSetSleepTimer,
 }: EqualizerDrawerProps) {
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      const id = window.setTimeout(() => closeBtnRef.current?.focus(), 20);
+      return () => window.clearTimeout(id);
+    }
+  }, [open]);
+
   if (!open) return null;
 
   // Build SVG smooth response curve across 5 bands
@@ -57,6 +67,7 @@ export function EqualizerDrawer({
     <div
       className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm"
       role="dialog"
+      data-tv-scope="true"
       aria-modal="true"
       aria-label="Equalizer and audio tuning"
       onClick={onClose}
@@ -75,6 +86,7 @@ export function EqualizerDrawer({
             </p>
           </div>
           <button
+            ref={closeBtnRef}
             onClick={onClose}
             aria-label="Close equalizer"
             className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-white/4 text-slate-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"

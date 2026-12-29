@@ -50,6 +50,7 @@ interface NowPlayingViewProps {
   onOpenEq: () => void;
   onEnterCinema: () => void;
   onTriggerImport: () => void;
+  eqLabel?: string;
 }
 
 const VIZ_OPTIONS: Array<{ id: VisualizerMode; label: string }> = [
@@ -84,6 +85,7 @@ export function NowPlayingView({
   onOpenEq,
   onEnterCinema,
   onTriggerImport,
+  eqLabel,
 }: NowPlayingViewProps) {
   if (!currentTrack) {
     return (
@@ -116,20 +118,21 @@ export function NowPlayingView({
           <div
             role="tablist"
             aria-label="Visualizer mode"
-            className="inline-flex items-center gap-1 rounded-lg border border-white/8 bg-white/[0.03] p-1"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] p-1"
           >
             {VIZ_OPTIONS.map((opt) => {
               const active = visualizer === opt.id;
               return (
                 <button
                   key={opt.id}
+                  type="button"
                   role="tab"
                   aria-selected={active}
                   onClick={() => onSelectVisualizer(opt.id)}
-                  className={`h-9 rounded-md px-3.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`h-10 rounded-md px-4 text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-cyan-400/15 text-cyan-200 border border-cyan-400/35'
-                      : 'text-slate-400 hover:text-white border border-transparent'
+                      ? 'bg-cyan-400 text-[#06080E]'
+                      : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
                   }`}
                 >
                   {opt.label}
@@ -138,21 +141,23 @@ export function NowPlayingView({
             })}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
+              type="button"
               onClick={onOpenEq}
               aria-label="Open equalizer"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.07] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/14 bg-white/[0.05] px-4 text-sm font-medium text-slate-100 transition-colors hover:border-cyan-400/50 hover:bg-white/[0.1] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <SlidersHorizontal size={15} className="text-cyan-300" />
-              Equalizer
+              <SlidersHorizontal size={16} className="text-cyan-300" />
+              {eqLabel ? `EQ · ${eqLabel}` : 'Equalizer'}
             </button>
             <button
+              type="button"
               onClick={onEnterCinema}
               aria-label="Open cinema fullscreen mode"
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.07] whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/14 bg-white/[0.05] px-4 text-sm font-medium text-slate-100 transition-colors hover:border-cyan-400/50 hover:bg-white/[0.1] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Maximize2 size={15} />
+              <Maximize2 size={16} />
               Cinema
             </button>
           </div>
