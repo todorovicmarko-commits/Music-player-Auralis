@@ -23,6 +23,7 @@ import {
 import { AudioVisualizer } from './AudioVisualizer';
 import { Artwork } from './Artwork';
 import { WaveformScrubber } from './WaveformScrubber';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface NowPlayingViewProps {
   currentTrack: Track | null;
@@ -142,6 +143,7 @@ export function NowPlayingView({
           </div>
 
           <div className="flex items-center gap-2">
+            <PWAInstallButton />
             <button
               type="button"
               onClick={onOpenEq}

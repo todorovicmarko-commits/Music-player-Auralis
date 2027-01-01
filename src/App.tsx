@@ -44,6 +44,7 @@ import { PlaylistsView } from './components/PlaylistsView';
 import { EqualizerDrawer } from './components/EqualizerDrawer';
 import { CinemaMode } from './components/CinemaMode';
 import { Artwork } from './components/Artwork';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 const VISUALIZER_CYCLE: VisualizerMode[] = ['radial', 'spectrum', 'wave'];
 
@@ -964,6 +965,9 @@ export default function App() {
         onSeek={handleSeek}
         onClose={() => setCinemaOpen(false)}
       />
+
+      {/* Subtle offline connectivity indicator */}
+      <OfflineIndicator />
 
       {/* Subtle transient feedback toast */}
       {toast && (
